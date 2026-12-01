@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Halaman kasir selalu lewat HTTPS. HTTP biasa hanya diizinkan ke jaringan lokal,
+     supaya tidak ada data kasir yang lewat internet tanpa enkripsi.
+     Catatan: cetak ke printer lewat socket TCP 9100 tidak dipengaruhi aturan ini. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.23.10</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>
