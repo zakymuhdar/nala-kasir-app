@@ -35,6 +35,10 @@ jobs:
 
       - name: Siapkan Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # Jangan pasang paket bawaan aksi ini: paket "tools" sudah dihapus Google
+          # dan membuat langkah ini gagal. Platform yang dibutuhkan diunduh sendiri oleh Gradle.
+          packages: ''
 
       - name: Siapkan kunci penandatanganan
         if: env.KS_B64 != ''
