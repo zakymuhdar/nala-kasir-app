@@ -20,6 +20,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    # Secret tidak bisa dipakai langsung di kondisi "if:", jadi disalin dulu ke environment.
+    env:
+      KS_B64: ${{ secrets.NALA_KEYSTORE_BASE64 }}
     steps:
       - name: Ambil kode
         uses: actions/checkout@v4
@@ -34,9 +37,7 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Siapkan kunci penandatanganan
-        if: ${{ secrets.NALA_KEYSTORE_BASE64 != '' }}
-        env:
-          KS_B64: ${{ secrets.NALA_KEYSTORE_BASE64 }}
+        if: env.KS_B64 != ''
         run: |
           printf '%s' "$KS_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/nala.jks"
           ls -l "$RUNNER_TEMP/nala.jks"
@@ -44,7 +45,7 @@ jobs:
           echo "Kunci release ditemukan: APK akan ditandatangani dengan kunci tetap."
 
       - name: Catat kalau belum ada kunci
-        if: ${{ secrets.NALA_KEYSTORE_BASE64 == '' }}
+        if: env.KS_B64 == ''
         run: |
           echo "Secret NALA_KEYSTORE_BASE64 belum diisi."
           echo "APK tetap dibuat, tapi ditandatangani kunci debug."
