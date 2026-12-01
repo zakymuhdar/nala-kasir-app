@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Penandatanganan release dibaca dari environment (diisi GitHub Actions dari Secrets).
+// Kalau secret belum diisi, build release memakai kunci debug supaya tetap jadi APK.
+def ksPath = System.getenv("NALA_KEYSTORE_PATH")
+def hasKeystore = ksPath != null && !ksPath.isEmpty() && file(ksPath).exists()
+
+// versionCode naik otomatis mengikuti nomor build GitHub Actions.
+// Android menolak memasang APK dengan versionCode lebih kecil dari yang sudah terpasang.
+def vCode = (project.findProperty("nalaVersionCode") ?: "1").toString().toInteger()
+
+android {
+    namespace 'com.nalaheritage.kasir'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.nalaheritage.kasir'
+        minSdk 23
+        targetSdk 35
+        versionCode vCode
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        // konfigurasi hanya dibuat kalau kuncinya benar-benar ada,
+        // supaya build tidak gagal karena konfigurasi setengah terisi
+        if (hasKeystore) {
+            nala {
+                storeFile file(ksPath)
+                storePassword System.getenv("NALA_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("NALA_KEY_ALIAS")
+                keyPassword System.getenv("NALA_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig hasKeystore ? signingConfigs.nala : signingConfigs.debug
+        }
+        debug {
+            // APK debug dipakai hanya untuk uji cepat.
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    // kosong: hanya memakai kelas bawaan Android (WebView, Socket).
+}
