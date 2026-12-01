@@ -1,0 +1,4 @@
+nama=kasir-nala-7-app-release.apk
+ukuran=23219
+sha256=21b6a7b27e41633690651f5b4093e2a06b97f1bdc2f9c200315c43c3ce567f39
+build=7
