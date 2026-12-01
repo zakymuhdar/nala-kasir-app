@@ -15,7 +15,7 @@ on:
         options: [ release, debug ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -83,6 +83,27 @@ jobs:
             cp "$f" "keluaran/kasir-nala-${{ github.run_number }}-$(basename "$f")"
           done
           ls -l keluaran
+
+      # APK disimpan juga sebagai teks di dalam repo. Gunanya supaya berkasnya bisa
+      # diambil tanpa mengunduh artifact, lalu diselipkan ke paket deploy Cloudflare
+      # sebagai berkas unduhan di halaman kasir.
+      - name: Simpan APK sebagai teks
+        run: |
+          APK="$(ls keluaran/*.apk | head -1)"
+          mkdir -p unduhan
+          base64 -w0 "$APK" > unduhan/apk-base64.txt
+          {
+            echo "nama=$(basename "$APK")"
+            echo "ukuran=$(stat -c%s "$APK")"
+            echo "sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
+            echo "build=${{ github.run_number }}"
+          } > unduhan/apk-info.txt
+          cat unduhan/apk-info.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add unduhan/apk-base64.txt unduhan/apk-info.txt
+          git commit -m "APK build ${{ github.run_number }} sebagai teks [skip ci]" || exit 0
+          git push
 
       - name: Unggah APK
         uses: actions/upload-artifact@v4
