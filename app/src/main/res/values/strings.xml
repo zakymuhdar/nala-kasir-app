@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kasir Nala</string>
+
+    <!-- Alamat halaman kasir di Cloudflare.
+         Biarkan kosong kalau mau diisi langsung di tablet saat aplikasi pertama dibuka.
+         Kalau diisi di sini, aplikasi langsung memuat halaman ini tanpa ditanya.
+         Contoh: https://nalaheritage.pages.dev/masuk/ -->
+    <string name="default_url"></string>
+</resources>
