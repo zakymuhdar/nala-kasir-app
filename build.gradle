@@ -1,0 +1,5 @@
+// Projek pembungkus kasir Nala Heritage.
+// Tidak ada dependensi pihak ketiga: hanya Android SDK bawaan.
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
