@@ -1,4 +1,4 @@
-nama=kasir-nala-8-app-release.apk
-ukuran=24377
-sha256=31d15b1f21a8b77feca53f1e48fc19adca84074dae1c78a094339eb00a747477
-build=8
+nama=kasir-nala-9-app-release.apk
+ukuran=148993
+sha256=c88c4b17f27e11041a61d80c2780d9d60a1bab63e77eadb5845a20f9ff54b938
+build=9
