@@ -15,7 +15,7 @@ import org.json.JSONObject;
  */
 public class Bridge {
 
-    static final String APP_VERSION = "1.1.0";
+    static final String APP_VERSION = "1.1.1";
 
     private final MainActivity act;
 
