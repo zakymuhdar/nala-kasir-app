@@ -3,6 +3,7 @@ package com.nalaheritage.kasir;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -14,7 +15,7 @@ import org.json.JSONObject;
  */
 public class Bridge {
 
-    static final String APP_VERSION = "1.0.0";
+    static final String APP_VERSION = "1.1.0";
 
     private final MainActivity act;
 
@@ -32,8 +33,9 @@ public class Bridge {
             o.put("net", true);     // cetak langsung ke IP:port
             o.put("intent", true);  // RawBT / Open ESC/POS tetap bisa dipanggil
             o.put("bt", false);     // Bluetooth native: belum
+            o.put("query", true);   // baca status printer (DLE EOT) lewat query()
         } catch (Exception ignore) {
-            return "{\"app\":\"kasir-nala\",\"net\":true,\"intent\":true}";
+            return "{\"app\":\"kasir-nala\",\"net\":true,\"intent\":true,\"query\":true}";
         }
         return o.toString();
     }
@@ -73,6 +75,52 @@ public class Bridge {
                 act.bridgeDone(reqId, ok, msg);
             }
         }, "nala-print").start();
+    }
+
+    /**
+     * Baca status printer jaringan dengan perintah real-time DLE EOT n (0x10 0x04 n).
+     * Tidak memblokir halaman: hasil dikirim lewat window.__nalaBridgeDone({id, ok, msg}),
+     * msg = string JSON berisi satu angka 0-255 per perintah, mis. "[22,18,18,18]".
+     * Perintah yang tidak dijawab printer bernilai 0.
+     *
+     * json: {"ip":"192.168.23.10","port":9100,"cmds":[1,2,3,4],"timeout":3000}
+     */
+    @JavascriptInterface
+    public void query(final String json, final String reqId) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                String msg = "";
+                String host = "";
+                int port = 9100;
+                try {
+                    JSONObject o = new JSONObject(json == null ? "{}" : json);
+                    host = o.optString("ip", "").trim();
+                    port = o.optInt("port", 9100);
+                    JSONArray a = o.optJSONArray("cmds");
+                    int[] cmds;
+                    if (a == null || a.length() == 0) {
+                        cmds = new int[]{1, 2, 3, 4};
+                    } else {
+                        cmds = new int[Math.min(a.length(), 8)];
+                        for (int i = 0; i < cmds.length; i++) {
+                            cmds[i] = a.optInt(i, 1);
+                        }
+                    }
+                    int[] r = NetPrinter.query(host, port, cmds, o.optInt("timeout", 3000));
+                    JSONArray out = new JSONArray();
+                    for (int v : r) {
+                        out.put(v);
+                    }
+                    ok = true;
+                    msg = out.toString();
+                } catch (Throwable t) {
+                    msg = t.getMessage() == null ? ("Tidak bisa menyambung ke " + host + ":" + port) : t.getMessage();
+                }
+                act.bridgeDone(reqId, ok, msg);
+            }
+        }, "nala-query").start();
     }
 
     /** Buka menu aplikasi (muat ulang, ubah alamat, catatan teknis). */
