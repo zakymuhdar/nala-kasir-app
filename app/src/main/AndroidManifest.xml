@@ -10,6 +10,11 @@
         <package android:name="ru.a402d.rawbtprinter" />
         <package android:name="com.farminos.print" />
         <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
@@ -25,6 +30,13 @@
         android:supportsRtl="false"
         android:usesCleartextTraffic="true"
         android:theme="@style/NalaTheme">
+
+        <!-- berkas laporan yang dikirim ke WhatsApp Business -->
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="com.nalaheritage.kasir.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <activity
             android:name=".MainActivity"
