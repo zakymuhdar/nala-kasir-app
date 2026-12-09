@@ -15,7 +15,7 @@ import org.json.JSONObject;
  */
 public class Bridge {
 
-    static final String APP_VERSION = "1.1.1";
+    static final String APP_VERSION = "1.2.0";
 
     private final MainActivity act;
 
@@ -34,6 +34,10 @@ public class Bridge {
             o.put("intent", true);  // RawBT / Open ESC/POS tetap bisa dipanggil
             o.put("bt", false);     // Bluetooth native: belum
             o.put("query", true);   // baca status printer (DLE EOT) lewat query()
+            o.put("save", true);    // simpan berkas laporan ke Download lewat saveFile()
+            o.put("share", true);   // kirim berkas lewat shareFile()
+            o.put("wa", true);      // buka link WhatsApp lewat openWa(), utamakan WA Business
+            o.put("waBiz", Berkas.installed(act, Berkas.WA_BIZ));
         } catch (Exception ignore) {
             return "{\"app\":\"kasir-nala\",\"net\":true,\"intent\":true,\"query\":true}";
         }
@@ -121,6 +125,84 @@ public class Bridge {
                 act.bridgeDone(reqId, ok, msg);
             }
         }, "nala-query").start();
+    }
+
+        /* ---------------- berkas laporan dan WhatsApp Business ---------------- */
+
+    private static String res(boolean ok, String key, String val) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("ok", ok);
+            o.put(key, val == null ? "" : val);
+            return o.toString();
+        } catch (Exception e) {
+            return ok ? "{\"ok\":true}" : "{\"ok\":false}";
+        }
+    }
+
+    /**
+     * Simpan berkas (isi base64) ke Download/Nala Heritage.
+     * Hasil: {"ok":true,"path":"Download/Nala Heritage/x.xlsx"} atau {"ok":false,"msg":"..."}
+     */
+    @JavascriptInterface
+    public String saveFile(String name, String mime, String b64) {
+        try {
+            byte[] data = Base64.decode(b64 == null ? "" : b64, Base64.DEFAULT);
+            String where = Berkas.save(act, name, mime, data);
+            act.addLog("simpan berkas: " + where + " (" + data.length + " byte)");
+            return res(true, "path", where);
+        } catch (Throwable t) {
+            act.addLog("simpan berkas GAGAL: " + t);
+            return res(false, "msg", t.getMessage() == null ? "Gagal menyimpan berkas." : t.getMessage());
+        }
+    }
+
+    /**
+     * Kirim berkas ke aplikasi lain. target "wabiz" = WhatsApp Business.
+     * Hasil: {"ok":true,"via":"wabiz"|"pilih"} atau {"ok":false,"msg":"..."}
+     */
+    @JavascriptInterface
+    public String shareFile(String name, String mime, String b64, final String text, final String target) {
+        try {
+            byte[] data = Base64.decode(b64 == null ? "" : b64, Base64.DEFAULT);
+            final android.net.Uri uri = Berkas.forShare(act, name, data);
+            final String m = mime;
+            final boolean biz = "wabiz".equals(target) && Berkas.installed(act, Berkas.WA_BIZ);
+            act.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Berkas.share(act, uri, m, text, target);
+                    } catch (Throwable t) {
+                        act.addLog("kirim berkas GAGAL: " + t);
+                    }
+                }
+            });
+            act.addLog("kirim berkas " + name + " lewat " + (biz ? "WA Business" : "pilihan aplikasi"));
+            return res(true, "via", biz ? "wabiz" : "pilih");
+        } catch (Throwable t) {
+            act.addLog("kirim berkas GAGAL: " + t);
+            return res(false, "msg", t.getMessage() == null ? "Gagal menyiapkan berkas." : t.getMessage());
+        }
+    }
+
+    /**
+     * Buka link WhatsApp (https://wa.me/62..?text=..), utamakan WhatsApp Business.
+     * Hasil: {"ok":true,"via":"wabiz"|"wa"}
+     */
+    @JavascriptInterface
+    public String openWa(final String url) {
+        final android.net.Uri u = android.net.Uri.parse(url == null ? "" : url);
+        final boolean biz = Berkas.installed(act, Berkas.WA_BIZ);
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (Berkas.openWa(act, u).isEmpty()) {
+                    act.addLog("buka WhatsApp GAGAL: " + url);
+                }
+            }
+        });
+        return res(true, "via", biz ? "wabiz" : "wa");
     }
 
     /** Buka menu aplikasi (muat ulang, ubah alamat, catatan teknis). */

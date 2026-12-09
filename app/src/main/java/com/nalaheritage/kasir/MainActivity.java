@@ -151,6 +151,11 @@ public class MainActivity extends Activity {
         });
 
         web.setDownloadListener((url, agent, disp, mime, size) -> {
+            if (url != null && url.startsWith("blob:")) {
+                // berkas buatan halaman: halaman sendiri yang menyimpan lewat NalaBridge.saveFile
+                toast("Perbarui halaman kasir (muat ulang) supaya unduhan laporan berjalan.");
+                return;
+            }
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -178,6 +183,17 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 addLog("intent gagal: " + e);
                 toast("Aplikasi printer tidak ditemukan. Pastikan RawBT terpasang.");
+            }
+            return true;
+        }
+        // Link WhatsApp (wa.me, api.whatsapp.com, whatsapp:) dibuka di WhatsApp Business kalau ada
+        Uri parsed = Uri.parse(url);
+        if (Berkas.isWaLink(parsed)) {
+            String via = Berkas.openWa(this, parsed);
+            if (via.isEmpty()) {
+                toast("WhatsApp tidak ditemukan di perangkat ini.");
+            } else if ("wa".equals(via)) {
+                toast("WhatsApp Business tidak terpasang, dibuka di WhatsApp biasa.");
             }
             return true;
         }
